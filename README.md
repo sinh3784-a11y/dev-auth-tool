@@ -51,7 +51,14 @@ Stop the development server first so staging can use port 5173. Open
 `http://staging.localhost:5173` in a separate browser profile and use staging-only
 credentials. The staging hostname isolates host-only cookies and browser storage
 from `localhost`. The dashboard should show **STAGING** and the Render backend URL.
-Mailpit and email recovery features are disabled in staging.
+Staging includes email verification and password recovery via the backend mail
+provider. Mailpit runs only in local development. Verification is optional in
+staging. Use the resend form to request a verification link.
+
+Vercel builds the staging bundle and proxies `/api/v1/**` to Render on the
+same origin. Configure `VITE_EMAIL_AUTH_ENABLED=false` before building to
+disable the email pages. Staging email links should point to the deployed
+frontend at `/verify-email?token=…` or `/reset-password?token=…`.
 
 For HTTPS and Secure cookie verification, set `LOCAL_HTTPS_CERT` and
 `LOCAL_HTTPS_KEY` in `.env.staging.local` to the paths of a locally trusted
@@ -99,6 +106,7 @@ Put local overrides in `.env.development.local` or `.env.staging.local`. See
 | `VITE_MAILPIT_URL` | `/mailpit` | Proxied Mailpit API and UI |
 | `VITE_ALLOW_UNSAFE_TESTS` | unset | Opt in only for local development with a separate browser profile |
 | `VITE_PROXY_TARGET` | Mode-specific | Local backend in development, Render in staging |
+| `VITE_EMAIL_AUTH_ENABLED` | true in development and staging | Enable email verification and password recovery pages |
 | `VITE_API_TIMEOUT_MS` | 20000 locally, 60000 in staging | API timeout in milliseconds |
 | `VITE_MAILPIT_TARGET` | `http://localhost:8025` | Dev proxy Mailpit target |
 

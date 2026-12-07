@@ -17,7 +17,7 @@ export const ForgotPasswordPage = () => (
       <Card>
         <CardHeader
           title="Request a reset link"
-          description="POST /auth/forgot-password · CSRF header required · dev profile only."
+          description="POST /auth/forgot-password · CSRF header required."
         />
         <CardBody>
           <ForgotPasswordForm />

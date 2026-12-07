@@ -2,7 +2,7 @@ import { useRateCooldown } from '../../hooks/useRateCooldown'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { KeyRound, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { authApi } from '../../api/auth.api'
@@ -10,7 +10,7 @@ import {
   resetPasswordSchema,
   type ResetPasswordFormValues,
 } from '../../schemas/auth.schemas'
-import { parseApiError } from '../../utils/errors'
+import { emailAuthError } from '../../utils/emailAuth'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { FormField } from '../ui/Field'
@@ -22,12 +22,12 @@ export const ResetPasswordForm = ({
 }: {
   initialToken?: string
 }) => {
-  const [result, setResult] = useState<string | null>(null)
+  const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
-    setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordFormValues>({
     resolver: zodResolver(resetPasswordSchema),
@@ -41,46 +41,23 @@ export const ResetPasswordForm = ({
   const cooldown = useRateCooldown('/auth/reset-password')
 
   const onSubmit = handleSubmit(async (values) => {
-    setResult(null)
+    if (cooldown > 0) return
     setFormError(null)
     try {
-      const response = await authApi.resetPassword(values)
-      setResult(response.message)
-      toast.success('Password reset successfully')
+      await authApi.resetPassword(values)
+      reset({ token: '', newPassword: '', confirmPassword: '' })
+      toast.success('Password reset successfully. Sign in with your new password.')
+      void navigate('/login', { replace: true })
     } catch (error) {
-      const parsed = parseApiError(error)
-      Object.entries(parsed.fieldErrors).forEach(([field, message]) => {
-        if (
-          field === 'token' ||
-          field === 'newPassword' ||
-          field === 'confirmPassword'
-        ) {
-          setError(field, { type: 'server', message })
-        }
-      })
-      setFormError(parsed.message)
-      toast.error('Password reset failed', { description: parsed.message })
+      const message = emailAuthError(error, 'reset')
+      setFormError(message)
+      toast.error('Password reset failed', { description: message })
     }
   })
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {formError ? <Alert tone="error">{formError}</Alert> : null}
-      {result ? (
-        <Alert tone="success" title="Password changed">
-          <p>{result}</p>
-          <p className="mt-1">
-            Existing refresh sessions are revoked by the backend. Sign in again
-            with the new password.
-          </p>
-          <p className="mt-2">
-            <Link to="/login" className="font-semibold underline underline-offset-2">
-              Go to sign in
-            </Link>
-          </p>
-        </Alert>
-      ) : null}
-
       <FormField
         label="Reset token"
         htmlFor="reset-token"
@@ -90,6 +67,7 @@ export const ResetPasswordForm = ({
       >
         <Input
           id="reset-token"
+          type="password"
           autoComplete="off"
           placeholder="Paste the token from the reset email"
           leftIcon={<KeyRound className="h-4 w-4" />}

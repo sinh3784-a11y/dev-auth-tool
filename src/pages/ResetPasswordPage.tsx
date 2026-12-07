@@ -1,3 +1,4 @@
+import { invalidEmailLink } from '../utils/emailAuth'
 import { useRecoveryLink } from '../hooks/useRecoveryLink'
 import { AlertTriangle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { ResetPasswordForm } from '../components/forms/ResetPasswordForm'
@@ -6,7 +7,7 @@ import { Card, CardBody, CardHeader } from '../components/ui/Card'
 import { PageHeader } from '../components/ui/PageHeader'
 
 export const ResetPasswordPage = () => {
-  const { token } = useRecoveryLink()
+  const { token, invalidToken, key } = useRecoveryLink()
 
   return (
     <div className="space-y-6">
@@ -16,25 +17,27 @@ export const ResetPasswordPage = () => {
         description="Consume a real PasswordResetToken. A successful reset revokes every refresh session for the account."
       />
 
+      {invalidToken && <Alert tone="error">{invalidEmailLink}</Alert>}
+
       {token ? (
         <Alert tone="info" title="Reset token detected in the URL">
           The reset token was read from <span className="mono">?token=</span>.
         </Alert>
-      ) : (
+      ) : !invalidToken ? (
         <Alert tone="warning" title="No token in the URL">
           Paste the 43-character token from the reset email, or open the link
           directly from your inbox.
         </Alert>
-      )}
+      ) : null}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader
             title="Choose a new password"
-            description="POST /auth/reset-password · CSRF header required · dev profile only."
+            description="POST /auth/reset-password · CSRF header required."
           />
           <CardBody>
-            <ResetPasswordForm initialToken={token} />
+            <ResetPasswordForm key={key} initialToken={token} />
           </CardBody>
         </Card>
 

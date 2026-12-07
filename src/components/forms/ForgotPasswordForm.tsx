@@ -9,7 +9,7 @@ import {
   forgotPasswordSchema,
   type ForgotPasswordFormValues,
 } from '../../schemas/auth.schemas'
-import { parseApiError } from '../../utils/errors'
+import { emailAuthError, resetRequestAccepted } from '../../utils/emailAuth'
 import { Alert } from '../ui/Alert'
 import { Button } from '../ui/Button'
 import { FormField } from '../ui/Field'
@@ -30,16 +30,17 @@ export const ForgotPasswordForm = () => {
   const cooldown = useRateCooldown('/auth/forgot-password')
 
   const onSubmit = handleSubmit(async (values) => {
+    if (cooldown > 0) return
     setResult(null)
     setFormError(null)
     try {
-      const response = await authApi.forgotPassword(values)
-      setResult(response.message)
+      await authApi.forgotPassword(values)
+      setResult(resetRequestAccepted)
       toast.success('Reset request accepted')
     } catch (error) {
-      const parsed = parseApiError(error)
-      setFormError(parsed.message)
-      toast.error('Request failed', { description: parsed.message })
+      const message = emailAuthError(error, 'request')
+      setFormError(message)
+      toast.error('Request failed', { description: message })
     }
   })
 

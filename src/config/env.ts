@@ -22,7 +22,8 @@ export const env = {
   mailpitUrl: import.meta.env.DEV && appEnv === 'development' ? trimTrailingSlash(rawMailpitUrl) : '',
   allowUnsafeTests: import.meta.env.DEV && appEnv === 'development' &&
     import.meta.env.VITE_ALLOW_UNSAFE_TESTS === 'true',
-  recoveryAvailable: appEnv === 'development',
+  recoveryAvailable: (import.meta.env.VITE_EMAIL_AUTH_ENABLED ??
+    String(appEnv === 'development' || appEnv === 'staging')) === 'true',
 } as const
 
 export const isApiCrossOrigin = (): boolean => {

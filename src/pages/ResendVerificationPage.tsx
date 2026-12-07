@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { authApi } from '../api/auth.api'
 import { Alert, Button, Card, CardBody, FormField, Input, PageHeader } from '../components/ui'
 import { useRateCooldown } from '../hooks/useRateCooldown'
-import { parseApiError } from '../utils/errors'
+import { emailAuthError, verificationRequestAccepted } from '../utils/emailAuth'
 
 export const ResendVerificationPage = () => {
   const cooldown = useRateCooldown('/auth/resend-verification')
@@ -20,10 +20,11 @@ export const ResendVerificationPage = () => {
         setMessage('')
         setError(false)
         try {
-          setMessage((await authApi.resendVerification({ email: email.trim() })).message)
+          await authApi.resendVerification({ email: email.trim() })
+          setMessage(verificationRequestAccepted)
         } catch (failure) {
           setError(true)
-          setMessage(parseApiError(failure).message)
+          setMessage(emailAuthError(failure, 'request'))
         } finally {
           setBusy(false)
         }

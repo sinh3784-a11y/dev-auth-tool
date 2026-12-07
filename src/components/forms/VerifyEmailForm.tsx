@@ -10,7 +10,7 @@ import {
   type ResendVerificationFormValues,
   type VerifyEmailFormValues,
 } from '../../schemas/auth.schemas'
-import { parseApiError } from '../../utils/errors'
+import { emailAuthError, verificationRequestAccepted } from '../../utils/emailAuth'
 import { Alert } from '../ui/Alert'
 import { useRateCooldown } from '../../hooks/useRateCooldown'
 import { Button } from '../ui/Button'
@@ -30,13 +30,12 @@ export const VerifyEmailForm = ({
     null,
   )
   const [verificationError, setVerificationError] = useState<string | null>(null)
-  const [lastToken, setLastToken] = useState(initialToken)
   const autoRan = useRef(false)
 
   const {
     register,
     handleSubmit,
-    setValue,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<VerifyEmailFormValues>({
     resolver: zodResolver(verifyEmailSchema),
@@ -50,47 +49,54 @@ export const VerifyEmailForm = ({
 
   const verifyCooldown = useRateCooldown('/auth/verify-email')
   const resendCooldown = useRateCooldown('/auth/resend-verification')
+  const [autoSubmitting, setAutoSubmitting] = useState(
+    autoVerify && Boolean(initialToken) && verifyCooldown === 0,
+  )
 
   const verify = useCallback(async (token: string) => {
     setVerificationMessage(null)
     setVerificationError(null)
-    setLastToken(token)
     try {
-      const response = await authApi.verifyEmail({ token })
-      setVerificationMessage(response.message)
+      await authApi.verifyEmail({ token })
+      reset({ token: '' })
+      setVerificationMessage('Email verified successfully.')
       toast.success('Email verified')
     } catch (error) {
-      const parsed = parseApiError(error)
-      setVerificationError(parsed.message)
-      toast.error('Verification failed', { description: parsed.message })
+      const message = emailAuthError(error, 'verify')
+      setVerificationError(message)
+      toast.error('Verification failed', { description: message })
     }
-  }, [])
+  }, [reset])
 
   useEffect(() => {
     if (autoVerify && initialToken && !autoRan.current) {
       autoRan.current = true
-      setValue('token', initialToken)
-      void verify(initialToken)
+      if (verifyCooldown > 0) return
+      void Promise.resolve().then(() => verify(initialToken)).finally(() => setAutoSubmitting(false))
     }
-  }, [autoVerify, initialToken, setValue, verify])
+  }, [autoVerify, initialToken, verify, verifyCooldown])
 
   const onVerify = handleSubmit(async (values) => {
+    if (autoSubmitting || verifyCooldown > 0) return
     await verify(values.token)
   })
 
   const onResend = resendForm.handleSubmit(async (values) => {
+    if (resendCooldown > 0) return
+    setVerificationMessage(null)
+    setVerificationError(null)
     try {
-      const response = await authApi.resendVerification(values)
+      await authApi.resendVerification(values)
       resendForm.setValue('email', values.email)
       toast.success('Resend request accepted', {
-        description: response.message,
+        description: verificationRequestAccepted,
       })
       setVerificationError(null)
-      setVerificationMessage(response.message)
+      setVerificationMessage(verificationRequestAccepted)
     } catch (error) {
-      const parsed = parseApiError(error)
-      toast.error('Resend failed', { description: parsed.message })
-      setVerificationError(parsed.message)
+      const message = emailAuthError(error, 'request')
+      toast.error('Resend failed', { description: message })
+      setVerificationError(message)
     }
   })
 
@@ -117,6 +123,7 @@ export const VerifyEmailForm = ({
         >
           <Input
             id="verify-token"
+            type="password"
             autoComplete="off"
             placeholder="43-character verification token"
             leftIcon={<MailCheck className="h-4 w-4" />}
@@ -129,7 +136,7 @@ export const VerifyEmailForm = ({
         <Button
           type="submit"
           className="w-full"
-          loading={isSubmitting}
+          loading={isSubmitting || autoSubmitting}
           disabled={verifyCooldown > 0}
           leftIcon={<CheckCircle2 className="h-4 w-4" />}
         >
@@ -177,11 +184,6 @@ export const VerifyEmailForm = ({
         </form>
       </div>
 
-      {lastToken ? (
-        <p className="mono break-all rounded-lg border border-slate-200 px-3 py-2 text-[10px] text-slate-400 dark:border-white/10 dark:text-slate-500">
-          Last token submitted: {lastToken.slice(0, 8)}…{lastToken.slice(-4)}
-        </p>
-      ) : null}
     </div>
   )
 }

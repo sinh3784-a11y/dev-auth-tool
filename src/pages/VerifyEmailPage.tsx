@@ -1,3 +1,4 @@
+import { invalidEmailLink } from '../utils/emailAuth'
 import { useRecoveryLink } from '../hooks/useRecoveryLink'
 import { ExternalLink, MailCheck } from 'lucide-react'
 import { VerifyEmailForm } from '../components/forms/VerifyEmailForm'
@@ -7,7 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { env } from '../config/env'
 
 export const VerifyEmailPage = () => {
-  const { token, email } = useRecoveryLink()
+  const { token, email, invalidToken, key } = useRecoveryLink()
   const mailpitUi = `${env.mailpitUrl}/`
 
   return (
@@ -17,6 +18,8 @@ export const VerifyEmailPage = () => {
         title="Email verification"
         description="Consume a real EmailVerificationToken. Tokens are 43 URL-safe characters, single-use, expiring, and revoked when reissued."
       />
+
+      {invalidToken && <Alert tone="error">{invalidEmailLink}</Alert>}
 
       {token ? (
         <Alert tone="info" title="Token detected in the URL">
@@ -33,6 +36,7 @@ export const VerifyEmailPage = () => {
           />
           <CardBody>
             <VerifyEmailForm
+              key={key}
               initialToken={token}
               initialEmail={email}
               autoVerify={Boolean(token)}

@@ -11,10 +11,10 @@ This inventory reflects the current backend controllers, request and response re
 | POST /auth/refresh | — | 200 Auth | Valid refresh cookie | Required | 401, 403, 429, 503 | Rotates on 200, clears on controller 401 | Dev, staging |
 | POST /auth/logout | — | 204, empty | Public route. Uses refresh cookie when available | Required | 403 | Revokes available family and clears cookie | Dev, staging |
 | POST /auth/logout-all | — | 204, empty | JWT and active refresh cookie belonging to same user. Any signed-in role | Required | 401, 403 | Revokes all user refresh sessions and clears cookie. Controller clears cookie on invalid session | Dev, staging |
-| POST /auth/forgot-password | email | 200 Message | Public | Required | 400, 403, 429, 503 | — | Mail-enabled dev only |
-| POST /auth/reset-password | token, newPassword, confirmPassword | 200 Message | Public with valid reset token | Required | 400, 403, 429, 503 | Revokes sessions in storage | Mail-enabled dev only |
-| POST /auth/verify-email | token | 200 Message | Public with valid verification token | Required | 400, 403, 429, 503 | — | Mail-enabled dev only |
-| POST /auth/resend-verification | email | 200 Message | Public | Required | 400, 403, 429, 503 | — | Mail-enabled dev only |
+| POST /auth/forgot-password | email | 200 Message | Public | Required | 400, 403, 429, 503 | — | Mail-enabled dev, staging |
+| POST /auth/reset-password | token, newPassword, confirmPassword | 200 Message | Public with valid reset token | Required | 400, 403, 429, 503 | Revokes sessions in storage | Mail-enabled dev, staging |
+| POST /auth/verify-email | token | 200 Message | Public with valid verification token | Required | 400, 403, 429, 503 | — | Mail-enabled dev, staging |
+| POST /auth/resend-verification | email | 200 Message | Public | Required | 400, 403, 429, 503 | — | Mail-enabled dev, staging |
 | GET /users/me | — | 200 User | JWT, any signed-in role | No | 401, 404 | — | Dev, staging |
 | PATCH /users/me | name | 200 User | JWT, any signed-in role | No | 400, 401, 404 | — | Dev, staging |
 | PATCH /users/me/password | currentPassword, newPassword, confirmPassword | 204, empty | JWT, any signed-in role | No | 400, 401, 403 | Revokes sessions in storage | Dev, staging |
@@ -46,4 +46,4 @@ Problem-style errors can include `type`, `title`, `status`, `detail`, `instance`
 - The bearer-only dev/staging API chain covers `/users` and does not require CSRF. The separate `/auth/**` chain requires CSRF for unsafe methods except login and register.
 - Current-session logout revokes the refresh family. An issued JWT can remain usable until expiration, subject to backend account validation.
 - Logout-all, password change/reset, role changes, and status changes increment the affected account's token version when applicable. The backend validates token version and account status on protected requests. The admin status and role services protect ADMIN targets and reject self-modification.
-- Prod authorizes only GET /health in the reviewed security configuration. Recovery additionally requires `dev & !staging & !prod` and `app.mail.enabled=true`.
+- Prod authorizes only GET /health in the reviewed security configuration. Verification and recovery are available in dev or staging with `app.mail.enabled=true`.

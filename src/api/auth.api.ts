@@ -15,12 +15,13 @@ import type {
 } from "../types/auth.types";
 import type { User } from "../types/user.types";
 
-const postWithCsrf = <T>(url: string, body?: unknown): Promise<T> => withAuthSessionLock(async () => {
+const postWithCsrf = <T>(url: string, body?: unknown, onSuccess?: () => void): Promise<T> => withAuthSessionLock(async () => {
   await ensureCsrfToken(true);
   const response = await apiClient.post<T>(url, body, {
     skipAuth: true,
     skipRefresh: true,
   });
+  onSuccess?.();
   return response.data;
 });
 
@@ -92,6 +93,9 @@ export const authApi = {
   },
 
   async resetPassword(payload: ResetPasswordRequest): Promise<MessageResponse> {
-    return postWithCsrf<MessageResponse>("/auth/reset-password", payload);
+    return postWithCsrf<MessageResponse>("/auth/reset-password", payload, () => {
+      tokenStore.clear("Signed out");
+      notifySessionChanged();
+    });
   },
 };

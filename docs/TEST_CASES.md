@@ -25,6 +25,17 @@ Legend:
 | `REG-002` | Valid registration | Destructive | HTTP 201 with UserResponse (`CUSTOMER`, enabled) |
 | `REG-003` | Duplicate email | Destructive | HTTP 409 for the same email again |
 
+## Staging email links
+
+Use a dedicated staging account and an inbox you control to exercise
+delivery and link redemption. Request verification explicitly through the
+resend form. Open the verification or reset link and confirm the token is
+removed from the address bar. After a successful reset, confirm sign-in
+is required and use the new password. Request a new link if the old one
+was used, expired, or superseded.
+
+The automated inbox checks below use local Mailpit.
+
 ## Email verification
 
 | ID | Case | Safety | Expected |

@@ -69,10 +69,8 @@ export const RegisterPage = () => {
               <div className="flex items-start gap-2">
                 <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-violet-500" />
                 <p>
-                  When <span className="mono">app.auth.email-verification.required</span>{' '}
-                  is enabled, registration triggers a verification email and
-                  login returns <span className="font-semibold">403</span> until
-                  the token is consumed.
+                  Email verification is optional in staging. Use the verification
+                  page to request a link for an eligible account.
                 </p>
               </div>
               <p>
@@ -85,7 +83,7 @@ export const RegisterPage = () => {
                 </Link>{' '}
                 to consume a real token.
               </p>
-              </> : <p>Email verification is available with the development backend profile and is disabled in staging.</p>}
+              </> : <p>Email verification is unavailable in this environment.</p>}
             </CardBody>
           </Card>
 

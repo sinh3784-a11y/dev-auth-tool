@@ -72,12 +72,13 @@ const recordLog = (
   const now = performance.now()
   const startedAt = config._startedAt ?? now
   const status = response?.status ?? null
+  const hasEmailSecret = ['/auth/verify-email', '/auth/reset-password'].includes(urlPath(config))
   if (status === 429) {
     const retryAfter = response?.headers['retry-after']
     observeRateLimit(urlPath(config), typeof retryAfter === 'string' ? retryAfter : undefined)
   }
   const errorMessage =
-    error && typeof error === 'object' && 'message' in error
+    !hasEmailSecret && error && typeof error === 'object' && 'message' in error
       ? sanitizeText(String((error as { message?: unknown }).message ?? ''))
       : undefined
 
@@ -88,9 +89,9 @@ const recordLog = (
     durationMs: Math.max(0, Math.round(now - startedAt)),
     status,
     requestHeaders: sanitizeHeaders(headersToRecord(config.headers)),
-    requestBody: sanitizeBody(config.data),
+    requestBody: hasEmailSecret ? '[REDACTED]' : sanitizeBody(config.data),
     responseHeaders: sanitizeHeaders(headersToRecord(response?.headers)),
-    responseBody: sanitizeBody(response?.data),
+    responseBody: hasEmailSecret ? undefined : sanitizeBody(response?.data),
     error:
       errorMessage ||
       (status !== null && status >= 400 ? `HTTP ${status}` : undefined),

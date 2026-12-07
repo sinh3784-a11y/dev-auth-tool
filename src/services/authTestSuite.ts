@@ -554,7 +554,7 @@ export const AUTH_TEST_CASES: TestDefinition[] = [
     id: 'VERIFY-001',
     name: 'Login before email verification',
     description:
-      'Creates a fresh account, then logs in before consuming the verification token. The runtime backend currently enforces verification.',
+      'Creates a fresh account, then checks whether the backend requires email verification at login.',
     category: 'verification',
     preconditions:
       'Confirmation accepted. Creates a dedicated unverified account.',

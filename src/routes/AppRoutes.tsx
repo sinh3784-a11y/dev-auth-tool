@@ -1,3 +1,4 @@
+import { useRecoveryLink } from '../hooks/useRecoveryLink'
 import { Route, Routes } from 'react-router-dom'
 import { DashboardLayout } from '../layouts/DashboardLayout'
 import { AdminUsersPage } from '../pages/AdminUsersPage'
@@ -61,4 +62,7 @@ export const AppRoutes = () => (
   </Routes>
 )
 
-const RecoveryUnavailable = () => <Alert tone="info">Email verification and recovery require the development backend profile with mail enabled.</Alert>
+const RecoveryUnavailable = () => {
+  useRecoveryLink(false)
+  return <Alert tone="info">Email verification and password recovery are unavailable in this environment.</Alert>
+}
